@@ -1,0 +1,12 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: FormCheck
+  structure:
+    - type: space
+      key: space-formcheck
+      title: FormCheck
+      path: formcheck
+      default: true
+      content:
+        directory: ./
+        language: ko
