@@ -127,7 +127,7 @@ PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | sets_version | integer | N | 1 | — | 1 이상 | sets 형식 번호. 지금은 1 | 0005 |
 | created_at | timestamptz | N | now() | — | — | 저장 시각. 가져온 기록은 원래 시각 | 0001 |
 | updated_at | timestamptz | N | now() | — | — | 고치거나 지울 때 API가 갱신 | 0001 |
-| deleted_at | timestamptz | Y | — | — | — | 지운 시각. 있으면 목록과 조회에서 빠짐. 같은 ID가 다시 오면 410, 30일 뒤 실제 삭제 | 0005 |
+| deleted_at | timestamptz | Y | — | — | — | 지운 시각. 있으면 목록과 조회에서 빠짐. 같은 ID가 다시 오면 410, 30일이 지난 뒤 정리 명령을 실행할 때 삭제 | 0005 |
 
 ## security_events
 
