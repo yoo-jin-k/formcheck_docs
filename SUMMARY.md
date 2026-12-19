@@ -3,6 +3,7 @@
 * [FormCheck 시작하기](README.md)
 * [프로젝트 보고서](report.md)
 * [기기 분석과 기록 저장](architecture.md)
+* [운동 기록 동기화와 API](sync.md)
 * [검증 결과와 해석](evidence.md)
 * [개발 계획과 완료 기준](plan.md)
 * [개발 일정](schedule.md)
