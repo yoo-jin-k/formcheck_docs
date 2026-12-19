@@ -1,6 +1,6 @@
 # 테이블 및 컬럼 정의
 
-PostgreSQL 16 · 마이그레이션 0005 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 ## users
 
@@ -41,7 +41,7 @@ PostgreSQL 16 · 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | family_id | uuid | N | — | — | — | 한 번의 로그인에서 이어진 토큰 묶음. 재사용 감지 시 묶음 전체 폐기 | 0001 |
 | token_hash | bytea | N | — | UK | — | 토큰 원문의 SHA-256 | 0001 |
 | expires_at | timestamptz | N | — | — | created_at보다 뒤 | 만료 시각(발급 후 30일) | 0001 (검사 0004) |
-| revoked_at | timestamptz | Y | — | — | — | 교체·폐기 시각 | 0001 |
+| revoked_at | timestamptz | Y | — | — | — | 교체, 폐기 시각 | 0001 |
 | created_at | timestamptz | N | now() | — | — | 발급 시각 | 0001 |
 
 ## user_agreements
