@@ -2,6 +2,8 @@
 
 PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
+운동한 날은 사용자의 현지 날짜인 `workouts.day`에 기록합니다. 생성과 변경 시각은 시간대를 포함한 `timestamptz`로 저장합니다. 예를 들어 밤늦게 운동하고 다음 날 전송해도 달력에는 운동한 날이 표시되어야 합니다. `user_settings.updated_at`은 휴대폰에서 설정을 바꾼 시각입니다.
+
 ## users
 
 | 컬럼 | 타입 | NULL | 기본값 | 키 | DB 값 검사 | 설명 | 추가 |
@@ -17,7 +19,7 @@ PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | key | text | N | — | PK | ^[a-z_]{2,20}$ | 로그인 수단 코드 | 0005 |
 | name | text | N | — | UK | — | 화면에 보일 이름 | 0005 |
-| enabled | boolean | N | 1 | — | — | 새 로그인과 연결에 쓸 수 있는지. 아이디 로그인은 이 값으로 막지 않음 | 0005 |
+| enabled | boolean | N | TRUE | — | — | 새 로그인과 연결에 쓸 수 있는지. 아이디 로그인은 이 값으로 막지 않음 | 0005 |
 | position | integer | N | — | — | 0 이상 | 로그인 화면 순서 | 0005 |
 
 ## auth_identities
@@ -105,8 +107,8 @@ PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | key | text | N | — | PK | ^[a-z_]{2,30}$ | 종목 코드 | 0004 |
 | name | text | N | — | UK | — | 대표 이름 | 0004 |
 | position | integer | N | — | — | 0 이상 | 목록 순서 | 0004 |
-| active | boolean | N | 1 | — | — | 거짓이면 새 운동 목록에서 숨김. 지난 기록은 그대로 | 0005 |
-| judges_form | boolean | N | 0 | — | — | 자세까지 판단하는 종목인지. 지금은 squat만 참 | 0005 |
+| active | boolean | N | TRUE | — | — | 거짓이면 새 운동 목록에서 숨김. 지난 기록은 그대로 | 0005 |
+| judges_form | boolean | N | FALSE | — | — | 자세까지 판단하는 종목인지. 지금은 squat만 참 | 0005 |
 
 ## workouts
 
