@@ -1,6 +1,6 @@
 # 인덱스와 제약 조건
 
-PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 ## users
 
@@ -68,6 +68,10 @@ PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | user_settings_rest_seconds_check | CHECK | rest_seconds | — |
 | user_settings_voice_mode_check | CHECK | voice_mode | — |
 | user_settings_weight_unit_check | CHECK | weight_unit | — |
+| user_settings_height_cm_check | CHECK | height_cm | 0006 |
+| user_settings_body_weight_kg_check | CHECK | body_weight_kg | 0006 |
+| user_settings_body_weight_at_check | CHECK | body_weight_kg, body_weight_at | 몸무게와 입력 시각은 함께 비거나 함께 채움(0006) |
+| user_settings_birth_year_check | CHECK | birth_year | 올해 이하인지는 API가 검사(0006) |
 
 ## routines
 

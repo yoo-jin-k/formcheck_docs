@@ -1,6 +1,6 @@
 # 테이블 및 컬럼 정의
 
-PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 운동한 날은 사용자의 현지 날짜인 `workouts.day`에 기록합니다. 생성과 변경 시각은 시간대를 포함한 `timestamptz`로 저장합니다. 예를 들어 밤늦게 운동하고 다음 날 전송해도 달력에는 운동한 날이 표시되어야 합니다. `user_settings.updated_at`은 휴대폰에서 설정을 바꾼 시각입니다.
 
@@ -72,7 +72,11 @@ PostgreSQL 16의 마이그레이션 0005 기준 초안입니다. 운영 DB 실�
 | user_id | uuid | N | — | PK, FK users.id (CASCADE) | — | 회원당 1행 | 0003 |
 | rest_seconds | integer | Y | — | — | 0~600 | 기본 휴식(초). 비면 앱 기본값 | 0003 |
 | voice_mode | text | Y | — | — | off, count, full | 음성 안내. 비면 앱 기본값 | 0003 |
-| weight_unit | text | N | 'kg' | — | kg, lb | 무게 단위 | 0003 |
+| weight_unit | text | N | 'kg' | — | kg, lb | 화면에 무게를 보여 줄 단위. 저장값은 항상 kg이고 lb 표시는 다음 단계에서 지원 | 0003 |
+| height_cm | numeric(4,1) | Y | — | — | 100~250 | 키(cm). 공개하지 않음 | 0006 |
+| body_weight_kg | numeric(5,2) | Y | — | — | 20~300 | 현재 몸무게(kg). 공개하지 않음 | 0006 |
+| body_weight_at | timestamptz | Y | — | — | 몸무게와 함께 비거나 채워짐 | 몸무게를 마지막으로 바꾼 시각. 서버가 정하고, 다른 설정만 바꾸면 그대로 둠 | 0006 |
+| birth_year | integer | Y | — | — | 1900~2100 | 출생 연도. 올해 이하인지는 API가 검사. 나이는 해마다 바뀌므로 저장하지 않고 화면에서 계산 | 0006 |
 | updated_at | timestamptz | N | now() | — | — | 휴대폰에서 바꾼 시각. 더 나중 값만 반영 | 0003 |
 
 ## routines
