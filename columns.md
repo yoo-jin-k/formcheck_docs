@@ -1,6 +1,6 @@
 # 테이블 및 컬럼 정의
 
-PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 운동한 날은 사용자의 현지 날짜인 `workouts.day`에 기록합니다. 생성과 변경 시각은 시간대를 포함한 `timestamptz`로 저장합니다. 예를 들어 밤늦게 운동하고 다음 날 전송해도 달력에는 운동한 날이 표시되어야 합니다. `user_settings.updated_at`은 휴대폰에서 설정을 바꾼 시각입니다.
 
@@ -113,6 +113,7 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | position | integer | N | — | — | 0 이상 | 목록 순서 | 0004 |
 | active | boolean | N | TRUE | — | — | 거짓이면 새 운동 목록에서 숨김. 지난 기록은 그대로 | 0005 |
 | judges_form | boolean | N | FALSE | — | — | 자세까지 판단하는 종목인지. 지금은 squat만 참 | 0005 |
+| equipment | text[] | N | '{}' | — | bodyweight, dumbbell, barbell, kettlebell, machine, other 중에서만 | 이 종목을 할 수 있는 기구. "덤벨로 할 수 있는 종목" 검색에 씀 | 0008 |
 
 ## workouts
 
@@ -129,6 +130,7 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | target_reps | integer | Y | — | — | 1~100 | 목표 반복 | 0001 (검사 0004) |
 | sets | jsonb | N | — | — | 배열, 1~20개 | 세트 목록. 안쪽 형식은 API가 검사(database.md 3장) | 0001 (검사 0004) |
 | sets_version | integer | N | 1 | — | 1 이상 | sets 형식 번호. 지금은 1 | 0005 |
+| equipment | text[] | N | '{}' | — | exercises.equipment와 같은 6개 코드 중에서만 | 세트에서 실제로 쓴 기구를 중복 없이 모은 검색용 목록. 원본은 세트별 기구이고, 서버가 저장하거나 고칠 때 다시 계산. 예: 1세트 맨몸, 2세트부터 바벨이면 bodyweight, barbell | 0008 |
 | created_at | timestamptz | N | now() | — | — | 저장 시각. 가져온 기록은 원래 시각 | 0001 |
 | updated_at | timestamptz | N | now() | — | — | 고치거나 지울 때 API가 갱신 | 0001 |
 | deleted_at | timestamptz | Y | — | — | — | 지운 시각. 있으면 목록과 조회에서 빠짐. 같은 ID가 다시 오면 410, 30일이 지난 뒤 정리 명령을 실행할 때 삭제 | 0005 |
@@ -153,3 +155,50 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | key_hash | bytea | N | — | PK | 32바이트 | login:아이디 또는 reauth:회원 ID의 HMAC-SHA256 | 0004 |
 | failures | integer | N | — | — | 0 이상 | 이어진 실패 수. 5회면 1분 잠금 | 0004 |
 | last_attempt_at | timestamptz | N | — | — | — | 마지막으로 센 시도 시각 | 0004 |
+
+## 랭킹 테이블
+
+3대 운동 랭킹에 쓸 테이블입니다. 테이블과 DB 검사만 만들었고, 기록 제출과 신고 API는 랭킹 규칙이 정해진 뒤 만듭니다.
+
+### profiles
+
+| 컬럼 | 타입 | NULL | 기본값 | 키 | DB 값 검사 | 설명 | 추가 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| user_id | uuid | N | — | PK, FK users.id (CASCADE) | — | 회원당 1행 | 0008 |
+| nickname | text | N | — | UK | 2~12자 | 랭킹에 보일 닉네임. 다른 회원과 겹칠 수 없음 | 0008 |
+| sex | text | Y | — | — | male, female | 성별. 선택 입력 | 0008 |
+| ranking_opt_in | boolean | N | FALSE | — | — | 랭킹 참여 여부. 기본은 참여하지 않음 | 0008 |
+| updated_at | timestamptz | N | now() | — | — | 프로필을 고친 시각 | 0008 |
+
+키와 몸무게는 이 테이블에 두지 않고 `user_settings`에 한 번만 저장합니다.
+
+### lift_entries
+
+| 컬럼 | 타입 | NULL | 기본값 | 키 | DB 값 검사 | 설명 | 추가 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| id | uuid | N | gen_random_uuid() | PK | — | 랭킹 기록 ID | 0008 |
+| user_id | uuid | N | — | FK profiles.user_id (CASCADE) | — | 프로필이 있는 회원만 기록을 낼 수 있음 | 0008 |
+| workout_id | uuid | Y | — | FK workouts.id (SET NULL) | — | 근거가 된 운동 기록. 그 기록이 지워지면 이 값만 비움 | 0008 |
+| exercise_key | text | N | — | FK exercises.key (RESTRICT) | — | 종목 코드 | 0008 |
+| load_kg | numeric(6,2) | N | — | — | 0 초과 1000 이하 | 들어 올린 무게(kg) | 0008 |
+| reps | integer | N | — | — | 1~100 | 반복 횟수. 순위에 1회 기록만 쓸지는 미정 | 0008 |
+| body_weight_kg | numeric(5,2) | N | — | — | 20~300 | 낼 때의 몸무게. 내 설정에서 복사해 고정 | 0008 |
+| weight_class | text | N | — | — | 1~20자 | 낼 때의 체급. 체급 구간이 정해지지 않아 값 목록은 검사하지 않음 | 0008 |
+| dots | numeric(7,2) | N | — | — | 0 이상 | 몸무게로 보정한 점수(DOTS) | 0008 |
+| status | text | N | 'pending' | — | pending, accepted, review, rejected | 검토 상태 | 0008 |
+| submitted_at | timestamptz | N | now() | — | — | 낸 시각 | 0008 |
+| reviewed_at | timestamptz | Y | — | — | — | 검토를 마친 시각 | 0008 |
+
+체급과 점수는 낼 때의 몸무게로 계산해 저장합니다. 나중에 몸무게를 바꿔도 지난 순위가 바뀌지 않게 하기 위해서입니다.
+
+### entry_reports
+
+| 컬럼 | 타입 | NULL | 기본값 | 키 | DB 값 검사 | 설명 | 추가 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| id | uuid | N | gen_random_uuid() | PK | — | 신고 ID | 0008 |
+| entry_id | uuid | N | — | FK lift_entries.id (CASCADE), UK | — | 신고한 랭킹 기록 | 0008 |
+| reporter_id | uuid | Y | — | FK users.id (SET NULL), UK | — | 신고한 회원. 같은 기록은 한 번만 신고. 탈퇴하면 이 값만 비우고 신고는 남김 | 0008 |
+| reason | text | N | — | — | 1~500자 | 신고 사유 | 0008 |
+| created_at | timestamptz | N | now() | — | — | 신고 시각 | 0008 |
+
+신고한 회원이 탈퇴해도 신고를 남기는 이유는, 신고가 쌓인 기록을 검토할 근거가 사라지지 않게 하기 위해서입니다.

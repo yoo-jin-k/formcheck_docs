@@ -1,6 +1,6 @@
 # 인덱스와 제약 조건
 
-PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 ## users
 
@@ -109,6 +109,7 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | exercises_name_key | UNIQUE | name | — |
 | exercises_key_check | CHECK | key | — |
 | exercises_position_check | CHECK | position | — |
+| exercises_equipment_check | CHECK | equipment | 기구 코드 6개 중에서만(0008) |
 
 ## workouts
 
@@ -128,6 +129,8 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | workouts_routine_idx | INDEX | routine_id | — |
 | workouts_user_exercise_idx | INDEX | user_id, exercise_key | 종목별 조회 |
 | workouts_user_updated_idx | INDEX | user_id, updated_at | 바뀐 기록만 받아 오기(0005) |
+| workouts_equipment_check | CHECK | equipment | 기구 코드 6개 중에서만(0008) |
+| workouts_equipment_idx | INDEX (GIN) | equipment | 기구로 기록 검색(0008) |
 
 ## security_events
 
@@ -149,3 +152,42 @@ PostgreSQL 16의 마이그레이션 0006 기준 초안입니다. 운영 DB 실�
 | login_attempts_pkey | PK | key_hash | — |
 | login_attempts_key_hash_check | CHECK | key_hash | — |
 | login_attempts_failures_check | CHECK | failures | — |
+
+## profiles
+
+| 이름 | 종류 | 컬럼 | 비고 |
+| --- | --- | --- | --- |
+| profiles_pkey | PK | user_id | 0008 |
+| profiles_user_id_fkey | FK | user_id → users.id | ON DELETE CASCADE |
+| profiles_nickname_key | UNIQUE | nickname | 닉네임 중복 금지 |
+| profiles_nickname_check | CHECK | nickname | 2~12자 |
+| profiles_sex_check | CHECK | sex | male, female |
+
+## lift_entries
+
+| 이름 | 종류 | 컬럼 | 비고 |
+| --- | --- | --- | --- |
+| lift_entries_pkey | PK | id | 0008 |
+| lift_entries_user_id_fkey | FK | user_id → profiles.user_id | ON DELETE CASCADE |
+| lift_entries_workout_id_fkey | FK | workout_id → workouts.id | ON DELETE SET NULL |
+| lift_entries_exercise_key_fkey | FK | exercise_key → exercises.key | ON DELETE RESTRICT |
+| lift_entries_load_kg_check | CHECK | load_kg | 0 초과 1000 이하 |
+| lift_entries_reps_check | CHECK | reps | 1~100 |
+| lift_entries_body_weight_kg_check | CHECK | body_weight_kg | 20~300 |
+| lift_entries_weight_class_check | CHECK | weight_class | 1~20자 |
+| lift_entries_dots_check | CHECK | dots | 0 이상 |
+| lift_entries_status_check | CHECK | status | pending, accepted, review, rejected |
+| lift_entries_user_submitted_idx | INDEX | user_id, submitted_at | 내가 낸 기록 |
+| lift_entries_ranking_idx | INDEX | exercise_key, weight_class, dots DESC | 승인된 기록만 담는 부분 인덱스. 종목과 체급별 순위 |
+| lift_entries_workout_idx | INDEX | workout_id | 운동 기록을 지울 때 연결을 빨리 비움 |
+
+## entry_reports
+
+| 이름 | 종류 | 컬럼 | 비고 |
+| --- | --- | --- | --- |
+| entry_reports_pkey | PK | id | 0008 |
+| entry_reports_entry_id_fkey | FK | entry_id → lift_entries.id | ON DELETE CASCADE |
+| entry_reports_reporter_id_fkey | FK | reporter_id → users.id | ON DELETE SET NULL |
+| entry_reports_entry_id_reporter_id_key | UNIQUE | entry_id, reporter_id | 같은 기록은 한 번만 신고 |
+| entry_reports_reason_check | CHECK | reason | 1~500자 |
+| entry_reports_reporter_idx | INDEX | reporter_id | 회원이 탈퇴할 때 연결을 빨리 비움 |
