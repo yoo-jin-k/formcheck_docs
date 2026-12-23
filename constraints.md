@@ -1,6 +1,6 @@
 # 인덱스와 제약 조건
 
-PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 마이그레이션 0009 기준 초안입니다. 신체 정보를 프로필로 옮기는 0010은 설계를 먼저 반영했고 곧 적용합니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 ## users
 
@@ -68,10 +68,8 @@ PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실�
 | user_settings_rest_seconds_check | CHECK | rest_seconds | — |
 | user_settings_voice_mode_check | CHECK | voice_mode | — |
 | user_settings_weight_unit_check | CHECK | weight_unit | — |
-| user_settings_height_cm_check | CHECK | height_cm | 0006 |
-| user_settings_body_weight_kg_check | CHECK | body_weight_kg | 0006 |
-| user_settings_body_weight_at_check | CHECK | body_weight_kg, body_weight_at | 몸무게와 입력 시각은 함께 비거나 함께 채움(0006) |
-| user_settings_birth_year_check | CHECK | birth_year | 올해 이하인지는 API가 검사(0006) |
+
+0006에서 만든 키, 몸무게, 출생 연도 검사는 0010에서 열과 함께 profiles로 옮깁니다.
 
 ## routines
 
@@ -120,7 +118,7 @@ PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실�
 | workouts_routine_id_fkey | FK | routine_id → routines.id | ON DELETE SET NULL |
 | workouts_exercise_key_fkey | FK | exercise_key → exercises.key | ON DELETE RESTRICT |
 | workouts_exercise_check | CHECK | exercise | 0004 (0005에서 이름 변경) |
-| workouts_source_check | CHECK | source | 0004 |
+| workouts_record_mode_check | CHECK | record_mode | album, live 중에서만(0009, 0004의 workouts_source_check를 대체) |
 | workouts_target_sets_check | CHECK | target_sets | 0004 |
 | workouts_target_reps_check | CHECK | target_reps | 0004 |
 | workouts_sets_check | CHECK | sets | 0004 |
@@ -131,6 +129,7 @@ PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실�
 | workouts_user_updated_idx | INDEX | user_id, updated_at | 바뀐 기록만 받아 오기(0005) |
 | workouts_equipment_check | CHECK | equipment | 기구 코드 6개 중에서만(0008) |
 | workouts_equipment_idx | INDEX (GIN) | equipment | 기구로 기록 검색(0008) |
+| workouts_video_ref_check | CHECK | video_ref | 비어 있거나 1~20개 배열(0009) |
 
 ## security_events
 
@@ -161,7 +160,12 @@ PostgreSQL 16의 마이그레이션 0008 기준 초안입니다. 운영 DB 실�
 | profiles_user_id_fkey | FK | user_id → users.id | ON DELETE CASCADE |
 | profiles_nickname_key | UNIQUE | nickname | 닉네임 중복 금지 |
 | profiles_nickname_check | CHECK | nickname | 2~12자 |
+| profiles_nickname_required_check | CHECK | ranking_opt_in, nickname | 랭킹에 참여하면 닉네임 필수(0010) |
 | profiles_sex_check | CHECK | sex | male, female |
+| profiles_height_cm_check | CHECK | height_cm | 100~250(0010, 내 설정에서 이동) |
+| profiles_body_weight_kg_check | CHECK | body_weight_kg | 20~300(0010, 내 설정에서 이동) |
+| profiles_body_weight_at_check | CHECK | body_weight_kg, body_weight_at | 몸무게와 입력 시각은 함께 비거나 함께 채움(0010, 내 설정에서 이동) |
+| profiles_birth_year_check | CHECK | birth_year | 올해 이하인지는 API가 검사(0010, 내 설정에서 이동) |
 
 ## lift_entries
 
