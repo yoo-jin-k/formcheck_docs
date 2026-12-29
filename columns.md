@@ -1,6 +1,6 @@
 # 테이블 및 컬럼 정의
 
-PostgreSQL 16의 마이그레이션 0009 기준 초안입니다. 신체 정보를 내 설정에서 프로필로 옮기는 0010은 설계를 먼저 반영했고 곧 적용합니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 저장 구조와 종목 데이터 변경안까지 정리했습니다. 자세 안내 값을 바꾸는 0014와 반복 운동 8종을 추가하는 0015는 개발 DB와 운영 DB에 아직 적용하지 않았습니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 운동한 날은 사용자의 현지 날짜인 `workouts.day`에 기록합니다. 생성과 변경 시각은 시간대를 포함한 `timestamptz`로 저장합니다. 예를 들어 밤늦게 운동하고 다음 날 전송해도 달력에는 운동한 날이 표시되어야 합니다. `user_settings.updated_at`은 휴대폰에서 설정을 바꾼 시각입니다.
 
@@ -98,7 +98,7 @@ PostgreSQL 16의 마이그레이션 0009 기준 초안입니다. 신체 정보�
 | exercise_key | text | N | — | FK exercises.key (RESTRICT) | — | 종목 코드 | 0004 |
 | exercise | text | N | — | — | 1~40자 | 화면에 보일 종목 이름 | 0003 (검사 0004) |
 | target_sets | integer | N | — | — | 1~20 | 목표 세트 | 0003 |
-| target_reps | integer | N | — | — | 1~100 | 목표 반복 | 0003 |
+| target_reps | integer | N | — | — | 1~100 | 목표 횟수 또는 버티기 목표 시간(초) | 0003 |
 | rest_seconds | integer | Y | — | — | 0~600 | 비면 내 설정의 휴식 | 0003 |
 | load_kg | numeric(6,2) | Y | — | — | 0~1000 | 비면 지난 기록 무게 | 0003 |
 
@@ -110,7 +110,7 @@ PostgreSQL 16의 마이그레이션 0009 기준 초안입니다. 신체 정보�
 | name | text | N | — | UK | — | 대표 이름 | 0004 |
 | position | integer | N | — | — | 0 이상 | 목록 순서 | 0004 |
 | active | boolean | N | TRUE | — | — | 거짓이면 새 운동 목록에서 숨김. 지난 기록은 그대로 | 0005 |
-| judges_form | boolean | N | FALSE | — | — | 자세까지 판단하는 종목인지. 지금은 squat만 참 | 0005 |
+| judges_form | boolean | N | FALSE | — | — | 자세 안내 여부. 변경안에서 스쿼트와 추가 9종에 참으로 설정 | 0005 |
 | equipment | text[] | N | '{}' | — | bodyweight, dumbbell, barbell, kettlebell, machine, other 중에서만 | 이 종목을 할 수 있는 기구. "덤벨로 할 수 있는 종목" 검색에 씀 | 0008 |
 
 ## workouts
@@ -125,11 +125,11 @@ PostgreSQL 16의 마이그레이션 0009 기준 초안입니다. 신체 정보�
 | exercise | text | N | — | — | 1~40자 | 화면에 보일 종목 이름 | 0001 (검사 0004) |
 | record_mode | text | N | — | — | album, live | 기록을 만든 방식. album은 영상 분석, live는 실시간 코칭. 영상이 있는 곳이 아니라 어떤 화면에서 기록했는지를 뜻함 | 0001 (0009에서 source를 이름 변경하고 코드로 바꿈) |
 | target_sets | integer | Y | — | — | 1~20 | 목표 세트 | 0001 (검사 0004) |
-| target_reps | integer | Y | — | — | 1~100 | 목표 반복 | 0001 (검사 0004) |
-| sets | jsonb | N | — | — | 배열, 1~20개 | 세트 목록. 안쪽 형식은 API가 검사(database.md 3장) | 0001 (검사 0004) |
+| target_reps | integer | Y | — | — | 1~100 | 목표 횟수 또는 버티기 목표 시간(초) | 0001 (검사 0004) |
+| sets | jsonb | N | — | — | 배열, 1~20개 | 세트 목록. 버티기 종목은 count에 초 단위로 기록하며 API가 형식을 검사 | 0001 (검사 0004) |
 | sets_version | integer | N | 1 | — | 1 이상 | sets 형식 번호. 지금은 1 | 0005 |
 | equipment | text[] | N | '{}' | — | exercises.equipment와 같은 6개 코드 중에서만 | 세트에서 실제로 쓴 기구를 중복 없이 모은 검색용 목록. 원본은 세트별 기구이고, 서버가 저장하거나 고칠 때 다시 계산. 예: 1세트 맨몸, 2세트부터 바벨이면 bodyweight, barbell | 0008 |
-| video_ref | jsonb | Y | — | — | 비어 있거나 1~20개 배열 | 영상 위치. 영상 파일은 서버에 올리지 않고 휴대폰 사진첩의 영상 식별자(assetId)와 기기, 촬영 시각 같은 단서만 저장. 앱 폴더 경로는 재설치하면 바뀌어 쓰지 않음. 항목 안쪽 형식은 API가 검사 | 0009 |
+| video_ref | jsonb | Y | — | — | 비어 있거나 1~20개 배열 | 영상 위치. 영상 파일은 서버에 올리지 않고 휴대폰 사진첩의 영상을 찾기 위한 참조값과 기기, 촬영 시각 같은 단서만 저장. 앱 폴더 경로는 재설치하면 바뀌어 쓰지 않음. 항목 안쪽 형식은 API가 검사 | 0009 |
 | created_at | timestamptz | N | now() | — | — | 저장 시각. 가져온 기록은 원래 시각 | 0001 |
 | updated_at | timestamptz | N | now() | — | — | 고치거나 지울 때 API가 갱신 | 0001 |
 | deleted_at | timestamptz | Y | — | — | — | 지운 시각. 있으면 목록과 조회에서 빠짐. 같은 ID가 다시 오면 410, 30일이 지난 뒤 정리 명령을 실행할 때 삭제 | 0005 |
