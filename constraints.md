@@ -1,6 +1,6 @@
 # 인덱스와 제약 조건
 
-PostgreSQL 16의 인덱스와 제약 조건을 정리했습니다. 개발 DB와 운영 DB에는 아직 0014와 0015를 적용하지 않았습니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
+PostgreSQL 16의 인덱스와 제약 조건을 정리했습니다. 개발 DB와 운영 DB에는 아직 0014, 0015, 0016을 적용하지 않았습니다. 운영 DB 실측값은 포함하지 않습니다. [ERD와 해석](erd.md)에서 전체 관계를 확인하세요.
 
 ## users
 
@@ -182,8 +182,9 @@ PostgreSQL 16의 인덱스와 제약 조건을 정리했습니다. 개발 DB와 
 | lift_entries_dots_check | CHECK | dots | 0 이상 |
 | lift_entries_status_check | CHECK | status | pending, accepted, review, rejected |
 | lift_entries_user_submitted_idx | INDEX | user_id, submitted_at | 내가 낸 기록 |
-| lift_entries_ranking_idx | INDEX | exercise_key, weight_class, dots DESC | 승인된 기록만 담는 부분 인덱스. 종목과 체급별 순위 |
-| lift_entries_workout_idx | INDEX | workout_id | 운동 기록을 지울 때 연결을 빨리 비움 |
+| lift_entries_ranking_idx | INDEX | exercise_key, weight_class, dots DESC | 순위에 반영된 기록만 담는 부분 인덱스 |
+| lift_entries_workout_unique_idx | UNIQUE INDEX | workout_id | 값이 있을 때 같은 운동 기록의 중복 등록 방지(0016) |
+| lift_entries_sex_check | CHECK | sex | male, female(0016) |
 
 ## entry_reports
 
